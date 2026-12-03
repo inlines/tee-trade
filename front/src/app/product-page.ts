@@ -1,4 +1,4 @@
-import { CurrencyPipe } from '@angular/common';
+import { CurrencyPipe, Location } from '@angular/common';
 import { Component,computed,DestroyRef,effect,inject,signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute,Router,RouterLink } from '@angular/router';
@@ -14,7 +14,9 @@ import { RequestsService } from './requests.service';
 
 @Component({
   selector: 'app-product', imports: [RouterLink, CurrencyPipe, RequestDialog, ProgressiveImage],
-  template: `@if (state(); as state) {
+  styles: `.product-back { margin: 20px 0 0; }`,
+  template: `<button class="button product-back" type="button" (click)="goBack()">← Назад</button>
+  @if (state(); as state) {
     @if (state.loading) { <div class="product-loading" role="status" aria-label="Загружаем товар"><div class="breadcrumbs" aria-hidden="true">&nbsp;</div><div class="product-detail" aria-hidden="true"><div class="product-image-placeholder skeleton"></div><div class="product-info skeleton"></div></div></div> }
     @else if (state.notFound) { <div class="status"><p class="eyebrow">404</p><h1>Товар не найден</h1><a routerLink="/catalog" class="button dark">Вернуться в каталог</a></div> }
     @else if (state.error) { <div class="status" role="alert"><p>{{ state.error }}</p><button class="button" (click)="retry.next()">Повторить</button></div> }
@@ -59,6 +61,8 @@ import { RequestsService } from './requests.service';
   }`,
 })
 export class ProductPage {
+  private readonly location = inject(Location);
+  goBack() { this.location.back(); }
   private swipe: { id: number; x: number; y: number; time: number } | null = null;
   startSwipe(event: PointerEvent) {
     if (!event.isPrimary) { this.cancelSwipe(); return; }
