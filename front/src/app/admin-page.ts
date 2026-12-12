@@ -263,6 +263,16 @@ export class AdminPage {
     } catch (error) { this.handleError(error); }
     finally { this.busy.set(false); }
   }
+  async restoreProduct(product: Product) {
+    if (this.busy() || this.uploading() || this.orderDirty() || !product.sold) return;
+    this.busy.set(true); this.error.set(''); this.notice.set('');
+    try {
+      await this.api.restoreProduct(product.id);
+      await this.resetProducts();
+      this.notice.set('Товар возвращён из архива в каталог.');
+    } catch (error) { this.handleError(error); }
+    finally { this.busy.set(false); }
+  }
   async deleteProduct(product: Product) {
     if (this.busy() || this.uploading()) return;
     if (!window.confirm(`Удалить товар «${product.name}»? Будут удалены его фотографии, чаты, сообщения, заявки и история просмотров. Фото, используемые другими товарами, сохранятся. Это действие нельзя отменить.`)) return;

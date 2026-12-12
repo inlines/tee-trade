@@ -95,6 +95,7 @@ pub fn routes(state: AppState) -> Router<AppState> {
             get(product_detail).put(update).delete(delete_product),
         )
         .route("/api/admin/products/{id}/archive", post(archive_product))
+        .route("/api/admin/products/{id}/restore", post(restore_product))
         .route("/api/admin/storefront", get(settings).put(save_settings))
         .route(
             "/api/admin/uploads",
@@ -484,15 +485,27 @@ async fn archive_product(
     State(state): State<AppState>,
     Path(id): Path<i32>,
 ) -> Result<Json<Product>, ApiError> {
+    set_product_sold(state, id, true).await
+}
+
+async fn restore_product(
+    State(state): State<AppState>,
+    Path(id): Path<i32>,
+) -> Result<Json<Product>, ApiError> {
+    set_product_sold(state, id, false).await
+}
+
+async fn set_product_sold(state: AppState, id: i32, sold: bool) -> Result<Json<Product>, ApiError> {
     let mut tx = state.db.begin().await.map_err(internal)?;
     sqlx::query("SELECT id FROM catalog_revision FOR UPDATE")
         .fetch_one(&mut *tx)
         .await
         .map_err(internal)?;
     let product = sqlx::query_as::<_, Product>(&format!(
-        "UPDATE products SET sold = TRUE WHERE id = $1 RETURNING {PRODUCT_COLUMNS}"
+        "UPDATE products SET sold = $2 WHERE id = $1 RETURNING {PRODUCT_COLUMNS}"
     ))
     .bind(id)
+    .bind(sold)
     .fetch_optional(&mut *tx)
     .await
     .map_err(internal)?
